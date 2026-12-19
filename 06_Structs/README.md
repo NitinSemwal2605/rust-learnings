@@ -89,6 +89,7 @@ Using structs instead of loose variables or plain tuples makes code self-documen
 | [01_defining_structs.rs](./01_defining_structs.rs) | 5.1 Defining Structs | `User` struct, `mut` + dot notation, field init shorthand (`build_user`), struct update syntax (`..user1`), tuple structs (`Color`, `Point`), unit-like struct (`AlwaysEqual`) |
 | [02_rectangle_methods.rs](./02_rectangle_methods.rs) | 5.2 & 5.3 Debug & Methods | `Rectangle` with `#[derive(Debug)]`, `{:?}` / `{:#?}` / `dbg!`, `area(&self)`, `can_hold(&self, &Rectangle)`, `scale(&mut self)`, `Rectangle::square(size)`, multiple `impl` blocks |
 | [03_student_management_simple.rs](./03_student_management_simple.rs) | Full Simple Example | Simple `Student` program combining `Student::new`, `&self` (`grade`, `print_report`), `&mut self` (`add_bonus_marks`), and `#[derive(Debug)]` |
+| [04_bank_practice.rs](./04_bank_practice.rs) | Interactive Bank Practice | Interactive CLI combining Ch. 1–5: `loop`, `match`, `stdin`, `BankAccount`, `BranchCode` tuple struct, `BankBanner` unit struct, `..template` update syntax, `&self` / `&mut self` / `self` (`close_account`), and multiple `impl` blocks |
 
 ## How to Run
 
@@ -98,4 +99,5 @@ Open any `.rs` file in the editor and press **`Ctrl+Shift+B`**, or compile direc
 rustc --edition 2024 01_defining_structs.rs && ./01_defining_structs
 rustc --edition 2024 02_rectangle_methods.rs && ./02_rectangle_methods
 rustc --edition 2024 03_student_management_simple.rs && ./03_student_management_simple
+rustc --edition 2024 04_bank_practice.rs && ./04_bank_practice
 ```
