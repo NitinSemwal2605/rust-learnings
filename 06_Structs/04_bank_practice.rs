@@ -54,11 +54,7 @@ impl BankAccount {
             return Err(String::from("Invalid deposit amount"));
         }
 
-        self.balance_paise = self
-            .balance_paise
-            .checked_add(amount_paise)
-            .ok_or_else(|| String::from("Balance overflow"))?;
-
+        self.balance_paise += amount_paise;
         Ok(())
     }
 
