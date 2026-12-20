@@ -1,5 +1,3 @@
-use std::io;
-
 // Tuple struct for branch identifier: (city_code, branch_number)
 #[derive(Debug)]
 struct BranchCode(String, u16);
@@ -13,7 +11,7 @@ struct BankAccount {
     account_no: u64,
     holder_name: String,
     branch: BranchCode,
-    balance: f64,
+    balance_paise: u64,
     active: bool,
 }
 
@@ -21,7 +19,7 @@ struct BankAccount {
 struct ClosureReceipt {
     account_no: u64,
     holder_name: String,
-    final_payout: f64,
+    final_payout_paise: u64,
 }
 
 impl BankAccount {
@@ -30,50 +28,55 @@ impl BankAccount {
         account_no: u64,
         holder_name: String,
         branch: BranchCode,
-        initial_deposit: f64,
+        initial_deposit_paise: u64,
     ) -> Self {
         Self {
             account_no,
             holder_name,
             branch,
-            balance: initial_deposit,
+            balance_paise: initial_deposit_paise,
             active: true,
         }
     }
 
-    // Getter Method for Balance
-    fn get_balance(&self) -> f64 {
-        self.balance
+    // Getter Method for Balance (in paise)
+    fn get_balance_paise(&self) -> u64 {
+        self.balance_paise
     }
 
-    // `&mut self` = mutable borrow to modify `balance`
-    fn deposit(&mut self, amount: f64) {
-        if amount <= 0.0 {
-            println!("Invalid Deposit Amount");
-            return;
+    // `&mut self` = mutable borrow to modify `balance_paise`
+    fn deposit(&mut self, amount_paise: u64) -> Result<(), String> {
+        if !self.active {
+            return Err(String::from("Account is inactive"));
         }
 
-        if self.active && amount > 0.0 {
-            self.balance += amount;
-            println!("Amount deposited: ${amount:.2}");
+        if amount_paise == 0 {
+            return Err(String::from("Invalid deposit amount"));
         }
+
+        self.balance_paise = self
+            .balance_paise
+            .checked_add(amount_paise)
+            .ok_or_else(|| String::from("Balance overflow"))?;
+
+        Ok(())
     }
 
-    fn widthdrawl(&mut self, amount: f64) {
-        if amount <= 0.0 {
-            println!("Invalid withdrawal amount");
-            return;
+    fn withdraw(&mut self, amount_paise: u64) -> Result<(), String> {
+        if !self.active {
+            return Err(String::from("Account is inactive"));
         }
 
-        if amount > self.balance {
-            println!("Insufficient balance");
-            return;
+        if amount_paise == 0 {
+            return Err(String::from("Invalid withdrawal amount"));
         }
 
-        if self.active {
-            self.balance -= amount;
-            println!("Amount withdrawn: ${amount:.2}");
+        if amount_paise > self.balance_paise {
+            return Err(String::from("Insufficient balance"));
         }
+
+        self.balance_paise -= amount_paise;
+        Ok(())
     }
 
     // Consumes the struct because we do not need it after closing the account
@@ -82,7 +85,7 @@ impl BankAccount {
         ClosureReceipt {
             account_no: self.account_no,
             holder_name: self.holder_name,
-            final_payout: self.balance,
+            final_payout_paise: self.balance_paise,
         }
     }
 }
@@ -91,13 +94,13 @@ impl BankAccount {
 impl BankAccount {
     fn print_statement(&self) {
         println!(
-            "Account #{} | Holder: {} | Branch: {}-{} | Active: {} | Balance: ${:.2}",
+            "Account #{} | Holder: {} | Branch: {}-{} | Active: {} | Balance: {}",
             self.account_no,
             self.holder_name,
             self.branch.0,
             self.branch.1,
             self.active,
-            self.get_balance()
+            format_inr(self.get_balance_paise())
         );
     }
 }
@@ -111,84 +114,68 @@ impl BankBanner {
     }
 }
 
-fn read_text(prompt: &str) -> String {
-    println!("{prompt}");
-    let mut input = String::new();
-    io::stdin()
-        .read_line(&mut input)
-        .expect("Failed to read input");
-    input.trim().to_string()
-}
-
-fn read_number(prompt: &str) -> f64 {
-    loop {
-        let text = read_text(prompt);
-        if text.is_empty() {
-            return 0.0;
-        }
-        match text.parse::<f64>() {
-            Ok(num) => return num,
-            Err(_) => println!("Please enter a valid number."),
-        }
-    }
+fn format_inr(paise: u64) -> String {
+    format!("₹{}.{:02}", paise / 100, paise % 100)
 }
 
 fn main() {
     BankBanner::print();
 
-    let account_no: u64 = read_text("Enter account number:")
-        .parse()
-        .unwrap_or(100001);
-    let holder_name = read_text("Enter account holder name:");
-    let city_code = read_text("Enter branch city code (e.g. DEL):").to_uppercase();
-    let branch_no: u16 = read_text("Enter branch number (e.g. 101):")
-        .parse()
-        .unwrap_or(101);
-    let initial_deposit = read_number("Enter initial deposit:");
-
-    let mut account = BankAccount::open(
-        account_no,
-        holder_name,
-        BranchCode(city_code, branch_no),
-        initial_deposit,
+    let mut account1 = BankAccount::open(
+        123456,
+        String::from("Nitin"),
+        BranchCode(String::from("DEL"), 101),
+        100_000, // ₹1000.00
     );
 
-    println!("\nAccount opened successfully!");
-    account.print_statement();
+    let mut account2 = BankAccount::open(
+        123457,
+        String::from("Deepak"),
+        BranchCode(String::from("DEL"), 101),
+        50_000, // ₹500.00
+    );
 
-    loop {
-        println!("\n--- Menu ---");
-        println!("1. Check Balance");
-        println!("2. Deposit");
-        println!("3. Withdraw");
-        println!("4. Print Statement");
-        println!("5. Close Account & Exit");
+    println!("\n--- Initial Statements ---");
+    account1.print_statement();
+    account2.print_statement();
 
-        let choice = read_text("Enter your choice (1-5):");
-        if choice.is_empty() {
-            break;
-        }
-
-        match choice.as_str() {
-            "1" => println!("Current Balance: ${:.2}", account.get_balance()),
-            "2" => {
-                let amount = read_number("Enter deposit amount:");
-                account.deposit(amount);
-            }
-            "3" => {
-                let amount = read_number("Enter withdrawal amount:");
-                account.widthdrawl(amount);
-            }
-            "4" => account.print_statement(),
-            "5" => {
-                let receipt = account.close_account();
-                println!(
-                    "Closed Account #{} ({}) | Final payout: ${:.2}",
-                    receipt.account_no, receipt.holder_name, receipt.final_payout
-                );
-                break;
-            }
-            _ => println!("Invalid choice. Please enter 1 to 5."),
-        }
+    println!("\n--- Transactions ---");
+    match account1.deposit(50_000) {
+        Ok(()) => println!(
+            "Deposit successful. New balance: {}",
+            format_inr(account1.get_balance_paise())
+        ),
+        Err(error) => println!("Error: {error}"),
     }
+
+    match account1.deposit(0) {
+        Ok(()) => println!("Deposit successful."),
+        Err(error) => println!("Error: {error}"),
+    }
+
+    match account2.withdraw(10_000) {
+        Ok(()) => println!(
+            "Withdrawal successful. New balance: {}",
+            format_inr(account2.get_balance_paise())
+        ),
+        Err(error) => println!("Error: {error}"),
+    }
+
+    match account2.withdraw(90_000) {
+        Ok(()) => println!("Withdrawal successful."),
+        Err(error) => println!("Error: {error}"),
+    }
+
+    println!("\n--- Updated Statements ---");
+    account1.print_statement();
+    account2.print_statement();
+
+    println!("\n--- Closing Account ---");
+    let receipt = account2.close_account();
+    println!(
+        "Closed Account #{} ({}) | Final payout: {}",
+        receipt.account_no,
+        receipt.holder_name,
+        format_inr(receipt.final_payout_paise)
+    );
 }
